@@ -1,0 +1,36 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# ROS 2 / colcon
+build/
+install/
+log/
+
+# Generated pipeline output
+artifacts/
+generated/
+outputs/
+runs/
+tmp/
+
+# CAD autosaves and backups
+*.FCStd1
+*.bak
+*.backup
+*.autosave
+
+# Logs
+*.log
