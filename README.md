@@ -4,9 +4,9 @@ An open-source project for building an agent-assisted pipeline that turns CAD mo
 
 ## Status
 
-Planning and early prototype design.
+Early prototype implementation.
 
-This repository currently documents the project vision, architecture, MVP scope, and roadmap. Implementation will start from a narrow, reproducible pipeline before expanding to more agentic CAD generation and multi-link robot assembly support.
+This repository now contains the first reproducible text-to-CAD and CAD-to-URDF preparation scaffolds under [`hardware_design/`](hardware_design/). The checked example generates an editable build123d STEP model, runs a trimesh motion-collision check, writes a functionality report, and includes a provisional URDF generation scaffold for a source STEP assembly.
 
 ## Problem
 
@@ -74,10 +74,31 @@ This deliberately avoids multi-link joint inference until the base asset pipelin
 |   `-- roadmap.md
 |-- examples/
 |   `-- README.md
+|-- hardware_design/
+|   |-- Assembly_file_urdf/
+|   |-- cad_to_urdf/
+|   `-- text_to_cad/
 |-- CONTRIBUTING.md
 |-- LICENSE
 |-- README.md
 `-- SECURITY.md
+```
+
+## Prototype Quickstart
+
+From the repository root on Windows:
+
+```powershell
+py -3 -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r .\hardware_design\text_to_cad\requirements.txt
+& .\.venv\Scripts\python.exe .\hardware_design\text_to_cad\motion_collision.py
+& .\.venv\Scripts\python.exe .\hardware_design\text_to_cad\functionality_check.py .\hardware_design\text_to_cad\generated\example_servo_finger_functionality_report.json --check-files
+```
+
+Open the generated STEP in Fusion or another CAD tool:
+
+```text
+hardware_design/text_to_cad/generated/example_servo_finger.step
 ```
 
 ## Planned Components

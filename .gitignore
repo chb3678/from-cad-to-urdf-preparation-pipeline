@@ -26,6 +26,13 @@ outputs/
 runs/
 tmp/
 
+# Keep the checked text-to-CAD example artifacts.
+!hardware_design/text_to_cad/generated/
+!hardware_design/text_to_cad/generated/example_servo_finger.py
+!hardware_design/text_to_cad/generated/example_servo_finger.step
+!hardware_design/text_to_cad/generated/example_servo_finger_functionality_report.json
+hardware_design/**/.*.step.glb
+
 # CAD autosaves and backups
 *.FCStd1
 *.bak
