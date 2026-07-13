@@ -76,6 +76,14 @@ It will not preserve native feature history like a manually authored Fusion
 timeline, so the source generator and parameter report remain the true editable
 history.
 
+### Reusable CAD Features
+
+`cad_features.py` contains reusable build123d feature templates for mounting
+plates, finger links, hinge lugs, hinge pins, servo pocket blocks, screw bosses,
+and simple two-link finger assemblies. These are parameterized building blocks,
+not fixed final designs: the natural-language layer should choose and compose
+them based on the user's requested mechanism, dimensions, and feature sequence.
+
 ### 5. Functionality Check
 
 Before a generated model is accepted, the pipeline must create a functionality

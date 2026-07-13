@@ -6,36 +6,22 @@ steps are kept explicit, and `gen_step()` returns a labeled STEP-ready assembly.
 
 from __future__ import annotations
 
-import inspect
-import platform
+import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 
-def _patch_build123d_font_scan() -> None:
-    """Avoid a Windows system-font scan crash in build123d 0.11.1.
+TEXT_TO_CAD_ROOT = Path(__file__).resolve().parents[1]
+if str(TEXT_TO_CAD_ROOT) not in sys.path:
+    sys.path.insert(0, str(TEXT_TO_CAD_ROOT))
 
-    build123d imports its text module at package import time. On this machine,
-    one system font raises a fontTools exception. The model does not use text,
-    so skip only the Windows-specific font folder scan while build123d/text.py
-    initializes. Other platform checks continue to report the real OS.
-    """
-
-    original_system = platform.system
-
-    def guarded_system() -> str:
-        for frame in inspect.stack():
-            if str(frame.filename).replace("\\", "/").endswith("build123d/text.py"):
-                return "Linux"
-        return original_system()
-
-    platform.system = guarded_system
-
-
-_patch_build123d_font_scan()
-
-from build123d import Box, Compound, Cylinder, Location, Unit, export_step  # noqa: E402
+from cad_features import (  # noqa: E402
+    Compound,
+    Unit,
+    export_step,
+    make_two_link_finger_assembly,
+)
 
 
 @dataclass(frozen=True)
@@ -163,43 +149,16 @@ def feature_sequence() -> list[dict[str, Any]]:
 
 def gen_step() -> Compound:
     params = PARAMETERS
-    proximal = Location(
-        (
-            -params.proximal_link_length_mm / 2 - params.hinge_gap_mm / 2,
-            0,
-            0,
-        )
-    ) * Box(
-        params.proximal_link_length_mm,
-        params.link_width_mm,
-        params.link_thickness_mm,
-    )
-    proximal.label = "proximal_link"
-
-    distal = Location(
-        (
-            params.distal_link_length_mm / 2 + params.hinge_gap_mm / 2,
-            0,
-            0,
-        )
-    ) * Box(
-        params.distal_link_length_mm,
-        params.link_width_mm,
-        params.link_thickness_mm,
-    )
-    distal.label = "distal_link"
-
-    hinge_pin = Cylinder(
-        params.hinge_pin_diameter_mm / 2,
-        params.link_thickness_mm + 2 * params.hinge_pin_overhang_mm,
-    )
-    hinge_pin.label = "hinge_pin"
-
-    assembly = Compound(
+    return make_two_link_finger_assembly(
+        proximal_length_mm=params.proximal_link_length_mm,
+        distal_length_mm=params.distal_link_length_mm,
+        link_width_mm=params.link_width_mm,
+        link_thickness_mm=params.link_thickness_mm,
+        hinge_gap_mm=params.hinge_gap_mm,
+        hinge_pin_diameter_mm=params.hinge_pin_diameter_mm,
+        hinge_pin_overhang_mm=params.hinge_pin_overhang_mm,
         label="example_servo_finger",
-        children=[proximal, distal, hinge_pin],
     )
-    return assembly
 
 
 def write_step(output_path: Path) -> Path:
