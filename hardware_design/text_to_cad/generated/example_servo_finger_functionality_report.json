@@ -1,0 +1,264 @@
+{
+  "pipeline_version": 1,
+  "model": {
+    "name": "example_servo_finger",
+    "kind": "mechanism",
+    "units": "mm",
+    "has_motion": true,
+    "source_description": "Generated build123d servo finger mechanism example."
+  },
+  "interpretation": {
+    "status": "pass",
+    "summary": "Two independent finger links and a hinge pin generated from editable parameters. Distal link motion is sampled around the hinge axis.",
+    "assumptions": [
+      "Rectangular links are sufficient for the first solid-generation check.",
+      "A large hinge clearance is used because the first example omits shaped hinge lugs.",
+      "Hinge pin contact is allowed and excluded from link-link collision failure."
+    ],
+    "open_questions": []
+  },
+  "parameters": [
+    {
+      "name": "proximal_link_length_mm",
+      "value": 45.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "distal_link_length_mm",
+      "value": 32.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "link_width_mm",
+      "value": 12.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "link_thickness_mm",
+      "value": 6.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "hinge_gap_mm",
+      "value": 14.0,
+      "unit": "mm",
+      "source": "assumption",
+      "editable": true
+    },
+    {
+      "name": "hinge_pin_diameter_mm",
+      "value": 3.0,
+      "unit": "mm",
+      "source": "standard",
+      "editable": true
+    },
+    {
+      "name": "hinge_pin_overhang_mm",
+      "value": 1.0,
+      "unit": "mm",
+      "source": "assumption",
+      "editable": true
+    },
+    {
+      "name": "min_flexion_deg",
+      "value": 0.0,
+      "unit": "deg",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "max_flexion_deg",
+      "value": 90.0,
+      "unit": "deg",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "motion_sample_count",
+      "value": 7,
+      "unit": "count",
+      "source": "assumption",
+      "editable": true
+    }
+  ],
+  "feature_sequence": [
+    {
+      "id": "proximal_base_solid",
+      "operation": "box",
+      "target": "proximal_link",
+      "parameters": [
+        "proximal_link_length_mm",
+        "link_width_mm",
+        "link_thickness_mm"
+      ],
+      "creates_or_modifies": [
+        "proximal_link"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "distal_base_solid",
+      "operation": "box",
+      "target": "distal_link",
+      "parameters": [
+        "distal_link_length_mm",
+        "link_width_mm",
+        "link_thickness_mm"
+      ],
+      "creates_or_modifies": [
+        "distal_link"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "hinge_pin",
+      "operation": "cylinder",
+      "target": "hinge_pin",
+      "parameters": [
+        "hinge_pin_diameter_mm",
+        "link_thickness_mm",
+        "hinge_pin_overhang_mm"
+      ],
+      "creates_or_modifies": [
+        "hinge_pin"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "assembly_placement",
+      "operation": "location_transform",
+      "target": "example_servo_finger",
+      "parameters": [
+        "proximal_link_length_mm",
+        "distal_link_length_mm",
+        "hinge_gap_mm"
+      ],
+      "creates_or_modifies": [
+        "proximal_link",
+        "distal_link",
+        "hinge_pin"
+      ],
+      "depends_on": [
+        "proximal_base_solid",
+        "distal_base_solid",
+        "hinge_pin"
+      ]
+    },
+    {
+      "id": "revolute_motion_definition",
+      "operation": "revolute_joint_metadata",
+      "target": "proximal_to_distal_joint",
+      "parameters": [
+        "min_flexion_deg",
+        "max_flexion_deg",
+        "motion_sample_count"
+      ],
+      "creates_or_modifies": [
+        "proximal_to_distal_joint"
+      ],
+      "depends_on": [
+        "assembly_placement"
+      ]
+    }
+  ],
+  "editable_handoff": {
+    "status": "pass",
+    "strategy": [
+      "parametric_source",
+      "step_assembly"
+    ],
+    "source_file": "example_servo_finger.py",
+    "primary_cad_file": "example_servo_finger.step",
+    "component_labels": [
+      "proximal_link",
+      "distal_link",
+      "hinge_pin"
+    ],
+    "non_merged_components": true
+  },
+  "validation": {
+    "cad_generation": {
+      "status": "pass",
+      "checks": [
+        "build123d gen_step() completed",
+        "STEP artifact was written and non-empty"
+      ]
+    },
+    "source_editability": {
+      "status": "pass",
+      "checks": [
+        "Parameters are declared in ServoFingerParameters",
+        "Feature sequence maps to generator sections",
+        "STEP output is generated from source rather than hand-edited"
+      ]
+    },
+    "static_collision": {
+      "status": "pass",
+      "method": {
+        "backend": "trimesh_oriented_box_sat",
+        "representation": "mesh",
+        "tolerance_mm": 0.0
+      },
+      "checks": [
+        "Separate assembly components remain separate in source",
+        "Neutral pose proximal/distal oriented boxes do not overlap"
+      ],
+      "intersections": [],
+      "minimum_clearance_mm": 1.0,
+      "allowed_contacts": [
+        "hinge_pin may contact hinge region"
+      ]
+    },
+    "motion_collision": {
+      "status": "pass",
+      "required": true,
+      "method": {
+        "backend": "trimesh_oriented_box_sat_pose_sampler",
+        "representation": "mesh",
+        "tolerance_mm": 0.0
+      },
+      "checks": [
+        "Distal link sampled across configured flexion range",
+        "Proximal and distal link oriented mesh boxes checked at each sampled pose"
+      ],
+      "sampled_joints": [
+        "proximal_to_distal_joint"
+      ],
+      "sampled_poses": 7,
+      "sampled_angles_deg": [
+        0.0,
+        15.0,
+        30.0,
+        45.0,
+        60.0,
+        75.0,
+        90.0
+      ],
+      "collisions": [],
+      "minimum_clearance_mm": 1.0,
+      "allowed_contacts": [
+        "hinge_pin may contact hinge region"
+      ]
+    }
+  },
+  "raw_parameters": {
+    "proximal_link_length_mm": 45.0,
+    "distal_link_length_mm": 32.0,
+    "link_width_mm": 12.0,
+    "link_thickness_mm": 6.0,
+    "hinge_gap_mm": 14.0,
+    "hinge_pin_diameter_mm": 3.0,
+    "hinge_pin_overhang_mm": 1.0,
+    "min_flexion_deg": 0.0,
+    "max_flexion_deg": 90.0,
+    "motion_sample_count": 7
+  }
+}

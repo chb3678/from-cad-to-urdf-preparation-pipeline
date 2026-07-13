@@ -1,0 +1,146 @@
+{
+  "pipeline_version": 1,
+  "model": {
+    "name": "example_servo_finger",
+    "kind": "mechanism",
+    "units": "mm",
+    "has_motion": true,
+    "source_description": "Example report for a two-link servo finger with a revolute hinge."
+  },
+  "interpretation": {
+    "status": "pass",
+    "summary": "Two separate finger links connected by one hinge, sized from editable parameters.",
+    "assumptions": [
+      "The hinge pin is modeled as allowed contact inside the hinge bore.",
+      "STEP is the editable CAD handoff and the Python source preserves feature intent."
+    ],
+    "open_questions": []
+  },
+  "parameters": [
+    {
+      "name": "proximal_link_length_mm",
+      "value": 45.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "distal_link_length_mm",
+      "value": 32.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "hinge_pin_diameter_mm",
+      "value": 3.0,
+      "unit": "mm",
+      "source": "standard",
+      "editable": true
+    },
+    {
+      "name": "hinge_clearance_mm",
+      "value": 0.25,
+      "unit": "mm",
+      "source": "assumption",
+      "editable": true
+    }
+  ],
+  "feature_sequence": [
+    {
+      "id": "proximal_base_solid",
+      "operation": "extrude",
+      "target": "proximal_link",
+      "parameters": ["proximal_link_length_mm"],
+      "creates_or_modifies": ["proximal_link"],
+      "depends_on": []
+    },
+    {
+      "id": "distal_base_solid",
+      "operation": "extrude",
+      "target": "distal_link",
+      "parameters": ["distal_link_length_mm"],
+      "creates_or_modifies": ["distal_link"],
+      "depends_on": []
+    },
+    {
+      "id": "hinge_bores",
+      "operation": "cut_holes",
+      "target": "proximal_link,distal_link",
+      "parameters": ["hinge_pin_diameter_mm", "hinge_clearance_mm"],
+      "creates_or_modifies": ["proximal_hinge_bore", "distal_hinge_bore"],
+      "depends_on": ["proximal_base_solid", "distal_base_solid"]
+    },
+    {
+      "id": "revolute_hinge",
+      "operation": "revolute_joint",
+      "target": "finger_assembly",
+      "parameters": ["hinge_pin_diameter_mm"],
+      "creates_or_modifies": ["proximal_to_distal_joint"],
+      "depends_on": ["hinge_bores"]
+    }
+  ],
+  "editable_handoff": {
+    "status": "pass",
+    "strategy": ["parametric_source", "step_assembly"],
+    "source_file": "generated/example_servo_finger.py",
+    "primary_cad_file": "generated/example_servo_finger.step",
+    "component_labels": ["proximal_link", "distal_link", "hinge_pin"],
+    "non_merged_components": true
+  },
+  "validation": {
+    "cad_generation": {
+      "status": "pass",
+      "checks": [
+        "gen_step() completed",
+        "STEP artifact was written",
+        "assembly labels were present"
+      ]
+    },
+    "source_editability": {
+      "status": "pass",
+      "checks": [
+        "Parameters are named at source top level",
+        "Feature sequence maps to source sections",
+        "STEP output is generated from source rather than hand-edited"
+      ]
+    },
+    "static_collision": {
+      "status": "pass",
+      "method": {
+        "backend": "example_geometry_kernel",
+        "representation": "brep_and_mesh",
+        "tolerance_mm": 0.05
+      },
+      "checks": [
+        "Separate assembly components remain separate",
+        "No unintended static volume intersections were reported"
+      ],
+      "intersections": [],
+      "minimum_clearance_mm": 0.25,
+      "allowed_contacts": [
+        "hinge_pin inside hinge bores"
+      ]
+    },
+    "motion_collision": {
+      "status": "pass",
+      "required": true,
+      "method": {
+        "backend": "example_mesh_collision_sampler",
+        "representation": "mesh",
+        "tolerance_mm": 0.05
+      },
+      "checks": [
+        "Revolute hinge sampled at lower limit, neutral, upper limit, and intermediate poses",
+        "No unintended part intersections were reported during sampled motion"
+      ],
+      "sampled_joints": ["proximal_to_distal_joint"],
+      "sampled_poses": 7,
+      "collisions": [],
+      "minimum_clearance_mm": 0.2,
+      "allowed_contacts": [
+        "hinge_pin inside hinge bores"
+      ]
+    }
+  }
+}
