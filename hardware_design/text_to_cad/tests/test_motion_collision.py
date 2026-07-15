@@ -32,9 +32,9 @@ class MotionCollisionTests(unittest.TestCase):
         self.assertEqual(result["collisions"], [])
         self.assertGreaterEqual(result["minimum_clearance_mm"], 0)
 
-    def test_small_hinge_gap_reports_collision(self):
+    def test_missing_stack_clearance_reports_collision(self):
         generator = load_generator()
-        params = replace(generator.PARAMETERS, hinge_gap_mm=1.5)
+        params = replace(generator.PARAMETERS, link_stack_gap_mm=0.0)
         result = sample_motion(params)
         self.assertNotEqual(result["collisions"], [])
 

@@ -39,7 +39,7 @@
       "editable": true
     },
     {
-      "name": "hinge_clearance_mm",
+      "name": "hinge_bore_clearance_mm",
       "value": 0.25,
       "unit": "mm",
       "source": "assumption",
@@ -67,7 +67,7 @@
       "id": "hinge_bores",
       "operation": "cut_holes",
       "target": "proximal_link,distal_link",
-      "parameters": ["hinge_pin_diameter_mm", "hinge_clearance_mm"],
+      "parameters": ["hinge_pin_diameter_mm", "hinge_bore_clearance_mm"],
       "creates_or_modifies": ["proximal_hinge_bore", "distal_hinge_bore"],
       "depends_on": ["proximal_base_solid", "distal_base_solid"]
     },

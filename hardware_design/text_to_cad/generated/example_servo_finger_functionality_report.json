@@ -9,11 +9,11 @@
   },
   "interpretation": {
     "status": "pass",
-    "summary": "Two independent finger links and a hinge pin generated from editable parameters. Distal link motion is sampled around the hinge axis.",
+    "summary": "Two rounded, bored finger links and a hinge pin generated from editable parameters. Distal link motion is sampled around the shared hinge axis while the links remain separated by stack clearance.",
     "assumptions": [
-      "Rectangular links are sufficient for the first solid-generation check.",
-      "A large hinge clearance is used because the first example omits shaped hinge lugs.",
-      "Hinge pin contact is allowed and excluded from link-link collision failure."
+      "Rounded link ends are sufficient for the first editable hinge model.",
+      "The two moving links are stacked in Z with explicit clearance.",
+      "Hinge pin contact inside the bores is allowed and excluded from link-link collision failure."
     ],
     "open_questions": []
   },
@@ -48,7 +48,7 @@
     },
     {
       "name": "hinge_gap_mm",
-      "value": 14.0,
+      "value": 0.0,
       "unit": "mm",
       "source": "assumption",
       "editable": true
@@ -58,6 +58,20 @@
       "value": 3.0,
       "unit": "mm",
       "source": "standard",
+      "editable": true
+    },
+    {
+      "name": "hinge_bore_clearance_mm",
+      "value": 0.25,
+      "unit": "mm",
+      "source": "assumption",
+      "editable": true
+    },
+    {
+      "name": "link_stack_gap_mm",
+      "value": 0.4,
+      "unit": "mm",
+      "source": "assumption",
       "editable": true
     },
     {
@@ -92,7 +106,7 @@
   "feature_sequence": [
     {
       "id": "proximal_base_solid",
-      "operation": "box",
+      "operation": "capsule_solid",
       "target": "proximal_link",
       "parameters": [
         "proximal_link_length_mm",
@@ -105,8 +119,23 @@
       "depends_on": []
     },
     {
+      "id": "proximal_hinge_bore",
+      "operation": "cut_hole",
+      "target": "proximal_link",
+      "parameters": [
+        "hinge_pin_diameter_mm",
+        "hinge_bore_clearance_mm"
+      ],
+      "creates_or_modifies": [
+        "proximal_hinge_bore"
+      ],
+      "depends_on": [
+        "proximal_base_solid"
+      ]
+    },
+    {
       "id": "distal_base_solid",
-      "operation": "box",
+      "operation": "capsule_solid",
       "target": "distal_link",
       "parameters": [
         "distal_link_length_mm",
@@ -119,12 +148,28 @@
       "depends_on": []
     },
     {
+      "id": "distal_hinge_bore",
+      "operation": "cut_hole",
+      "target": "distal_link",
+      "parameters": [
+        "hinge_pin_diameter_mm",
+        "hinge_bore_clearance_mm"
+      ],
+      "creates_or_modifies": [
+        "distal_hinge_bore"
+      ],
+      "depends_on": [
+        "distal_base_solid"
+      ]
+    },
+    {
       "id": "hinge_pin",
       "operation": "cylinder",
       "target": "hinge_pin",
       "parameters": [
         "hinge_pin_diameter_mm",
         "link_thickness_mm",
+        "link_stack_gap_mm",
         "hinge_pin_overhang_mm"
       ],
       "creates_or_modifies": [
@@ -139,7 +184,8 @@
       "parameters": [
         "proximal_link_length_mm",
         "distal_link_length_mm",
-        "hinge_gap_mm"
+        "hinge_gap_mm",
+        "link_stack_gap_mm"
       ],
       "creates_or_modifies": [
         "proximal_link",
@@ -147,8 +193,8 @@
         "hinge_pin"
       ],
       "depends_on": [
-        "proximal_base_solid",
-        "distal_base_solid",
+        "proximal_hinge_bore",
+        "distal_hinge_bore",
         "hinge_pin"
       ]
     },
@@ -209,12 +255,12 @@
       },
       "checks": [
         "Separate assembly components remain separate in source",
-        "Neutral pose proximal/distal oriented boxes do not overlap"
+        "Neutral pose proximal/distal oriented boxes maintain stack clearance"
       ],
       "intersections": [],
-      "minimum_clearance_mm": 1.0,
+      "minimum_clearance_mm": 0.4,
       "allowed_contacts": [
-        "hinge_pin may contact hinge region"
+        "hinge_pin inside hinge bores"
       ]
     },
     "motion_collision": {
@@ -226,8 +272,8 @@
         "tolerance_mm": 0.0
       },
       "checks": [
-        "Distal link sampled across configured flexion range",
-        "Proximal and distal link oriented mesh boxes checked at each sampled pose"
+        "Distal link sampled across configured flexion range around the shared hinge axis",
+        "Proximal and distal link oriented mesh boxes checked with stack clearance at each sampled pose"
       ],
       "sampled_joints": [
         "proximal_to_distal_joint"
@@ -243,9 +289,9 @@
         90.0
       ],
       "collisions": [],
-      "minimum_clearance_mm": 1.0,
+      "minimum_clearance_mm": 0.4,
       "allowed_contacts": [
-        "hinge_pin may contact hinge region"
+        "hinge_pin inside hinge bores"
       ]
     }
   },
@@ -254,8 +300,10 @@
     "distal_link_length_mm": 32.0,
     "link_width_mm": 12.0,
     "link_thickness_mm": 6.0,
-    "hinge_gap_mm": 14.0,
+    "hinge_gap_mm": 0.0,
     "hinge_pin_diameter_mm": 3.0,
+    "hinge_bore_clearance_mm": 0.25,
+    "link_stack_gap_mm": 0.4,
     "hinge_pin_overhang_mm": 1.0,
     "min_flexion_deg": 0.0,
     "max_flexion_deg": 90.0,

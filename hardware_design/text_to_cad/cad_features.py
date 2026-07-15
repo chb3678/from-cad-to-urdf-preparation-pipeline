@@ -65,6 +65,17 @@ def _points(points_mm: Sequence[Point2D]) -> list[Point2D]:
     return [(float(x), float(y)) for x, y in points_mm]
 
 
+def _non_negative(name: str, value: float) -> float:
+    value = float(value)
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative")
+    return value
+
+
+def _hinge_end_offset(length_mm: float, width_mm: float) -> float:
+    return length_mm / 2.0 - width_mm / 2.0
+
+
 def rectangular_hole_pattern(
     width_mm: float,
     depth_mm: float,
@@ -129,15 +140,35 @@ def make_finger_link(
     hinge_hole_x_offsets_mm: Sequence[float] | None = None,
     mounting_hole_diameter_mm: float | None = None,
     mounting_hole_points_mm: Sequence[Point2D] | None = None,
+    rounded_end_radius_mm: float | None = None,
     label: str = "finger_link",
 ) -> Part:
-    """Create a rectangular finger link with optional hinge and mounting holes."""
+    """Create a finger link with optional rounded ends, hinge holes, and mounts."""
 
     length_mm = _positive("length_mm", length_mm)
     width_mm = _positive("width_mm", width_mm)
     thickness_mm = _positive("thickness_mm", thickness_mm)
     with BuildPart() as link:
-        Box(length_mm, width_mm, thickness_mm)
+        if rounded_end_radius_mm is None:
+            Box(length_mm, width_mm, thickness_mm)
+            default_hinge_offset = _hinge_end_offset(length_mm, width_mm)
+        else:
+            rounded_end_radius_mm = _positive(
+                "rounded_end_radius_mm", rounded_end_radius_mm
+            )
+            if rounded_end_radius_mm > width_mm / 2.0:
+                raise ValueError("rounded end radius must not exceed half link width")
+            if length_mm <= 2.0 * rounded_end_radius_mm:
+                raise ValueError("rounded link length must exceed two end radii")
+            Box(length_mm - 2.0 * rounded_end_radius_mm, width_mm, thickness_mm)
+            end_offsets = [
+                -(length_mm / 2.0 - rounded_end_radius_mm),
+                length_mm / 2.0 - rounded_end_radius_mm,
+            ]
+            with Locations(*[(offset, 0.0) for offset in end_offsets]):
+                Cylinder(radius=rounded_end_radius_mm, height=thickness_mm)
+            default_hinge_offset = length_mm / 2.0 - rounded_end_radius_mm
+
         if hinge_hole_diameter_mm is not None:
             hinge_hole_diameter_mm = _positive(
                 "hinge_hole_diameter_mm", hinge_hole_diameter_mm
@@ -145,7 +176,7 @@ def make_finger_link(
             offsets = (
                 [float(offset) for offset in hinge_hole_x_offsets_mm]
                 if hinge_hole_x_offsets_mm is not None
-                else [-(length_mm / 2.0 - width_mm / 2.0), length_mm / 2.0 - width_mm / 2.0]
+                else [-default_hinge_offset, default_hinge_offset]
             )
             with Locations(*[(offset, 0.0) for offset in offsets]):
                 Hole(radius=hinge_hole_diameter_mm / 2.0, depth=thickness_mm + 1.0)
@@ -300,32 +331,53 @@ def make_two_link_finger_assembly(
     distal_length_mm: float,
     link_width_mm: float,
     link_thickness_mm: float,
-    hinge_gap_mm: float,
     hinge_pin_diameter_mm: float,
+    hinge_gap_mm: float = 0.0,
+    hinge_bore_clearance_mm: float = 0.25,
+    link_stack_gap_mm: float = 0.25,
     hinge_pin_overhang_mm: float = 1.0,
+    rounded_link_ends: bool = True,
     label: str = "example_servo_finger",
 ) -> Compound:
-    """Create the current two-link finger mechanism as separate components."""
+    """Create a two-link revolute finger mechanism as separate components.
+
+    The default arrangement keeps the hinge centers coaxial and separates the
+    moving links in Z by ``link_stack_gap_mm``. This gives the generated model a
+    real pin-and-bore hinge without falsely merging the two links.
+    """
 
     proximal_length_mm = _positive("proximal_length_mm", proximal_length_mm)
     distal_length_mm = _positive("distal_length_mm", distal_length_mm)
-    hinge_gap_mm = _positive("hinge_gap_mm", hinge_gap_mm)
+    hinge_gap_mm = _non_negative("hinge_gap_mm", hinge_gap_mm)
     link_width_mm = _positive("link_width_mm", link_width_mm)
     link_thickness_mm = _positive("link_thickness_mm", link_thickness_mm)
     hinge_pin_diameter_mm = _positive("hinge_pin_diameter_mm", hinge_pin_diameter_mm)
+    hinge_bore_clearance_mm = _non_negative(
+        "hinge_bore_clearance_mm", hinge_bore_clearance_mm
+    )
+    link_stack_gap_mm = _non_negative("link_stack_gap_mm", link_stack_gap_mm)
     hinge_pin_overhang_mm = _positive("hinge_pin_overhang_mm", hinge_pin_overhang_mm)
+    hinge_bore_diameter_mm = hinge_pin_diameter_mm + 2.0 * hinge_bore_clearance_mm
+    rounded_end_radius_mm = link_width_mm / 2.0 if rounded_link_ends else None
+    proximal_hinge_offset_mm = _hinge_end_offset(proximal_length_mm, link_width_mm)
+    distal_hinge_offset_mm = _hinge_end_offset(distal_length_mm, link_width_mm)
+    if hinge_bore_diameter_mm >= link_width_mm:
+        raise ValueError("hinge bore must be smaller than link width")
 
     proximal = place(
         make_finger_link(
             proximal_length_mm,
             link_width_mm,
             link_thickness_mm,
+            hinge_hole_diameter_mm=hinge_bore_diameter_mm,
+            hinge_hole_x_offsets_mm=[proximal_hinge_offset_mm],
+            rounded_end_radius_mm=rounded_end_radius_mm,
             label="proximal_link",
         ),
         (
-            -proximal_length_mm / 2.0 - hinge_gap_mm / 2.0,
+            -proximal_hinge_offset_mm - hinge_gap_mm / 2.0,
             0.0,
-            0.0,
+            -(link_thickness_mm + link_stack_gap_mm) / 2.0,
         ),
         label="proximal_link",
     )
@@ -334,18 +386,21 @@ def make_two_link_finger_assembly(
             distal_length_mm,
             link_width_mm,
             link_thickness_mm,
+            hinge_hole_diameter_mm=hinge_bore_diameter_mm,
+            hinge_hole_x_offsets_mm=[-distal_hinge_offset_mm],
+            rounded_end_radius_mm=rounded_end_radius_mm,
             label="distal_link",
         ),
         (
-            distal_length_mm / 2.0 + hinge_gap_mm / 2.0,
+            distal_hinge_offset_mm + hinge_gap_mm / 2.0,
             0.0,
-            0.0,
+            (link_thickness_mm + link_stack_gap_mm) / 2.0,
         ),
         label="distal_link",
     )
     hinge_pin = make_hinge_pin(
         hinge_pin_diameter_mm,
-        link_thickness_mm + 2.0 * hinge_pin_overhang_mm,
+        2.0 * link_thickness_mm + link_stack_gap_mm + 2.0 * hinge_pin_overhang_mm,
         label="hinge_pin",
     )
 

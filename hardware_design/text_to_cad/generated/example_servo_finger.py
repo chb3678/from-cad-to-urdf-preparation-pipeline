@@ -30,8 +30,10 @@ class ServoFingerParameters:
     distal_link_length_mm: float = 32.0
     link_width_mm: float = 12.0
     link_thickness_mm: float = 6.0
-    hinge_gap_mm: float = 14.0
+    hinge_gap_mm: float = 0.0
     hinge_pin_diameter_mm: float = 3.0
+    hinge_bore_clearance_mm: float = 0.25
+    link_stack_gap_mm: float = 0.4
     hinge_pin_overhang_mm: float = 1.0
     min_flexion_deg: float = 0.0
     max_flexion_deg: float = 90.0
@@ -78,7 +80,7 @@ def feature_sequence() -> list[dict[str, Any]]:
     return [
         {
             "id": "proximal_base_solid",
-            "operation": "box",
+            "operation": "capsule_solid",
             "target": "proximal_link",
             "parameters": [
                 "proximal_link_length_mm",
@@ -89,8 +91,19 @@ def feature_sequence() -> list[dict[str, Any]]:
             "depends_on": [],
         },
         {
+            "id": "proximal_hinge_bore",
+            "operation": "cut_hole",
+            "target": "proximal_link",
+            "parameters": [
+                "hinge_pin_diameter_mm",
+                "hinge_bore_clearance_mm",
+            ],
+            "creates_or_modifies": ["proximal_hinge_bore"],
+            "depends_on": ["proximal_base_solid"],
+        },
+        {
             "id": "distal_base_solid",
-            "operation": "box",
+            "operation": "capsule_solid",
             "target": "distal_link",
             "parameters": [
                 "distal_link_length_mm",
@@ -101,12 +114,24 @@ def feature_sequence() -> list[dict[str, Any]]:
             "depends_on": [],
         },
         {
+            "id": "distal_hinge_bore",
+            "operation": "cut_hole",
+            "target": "distal_link",
+            "parameters": [
+                "hinge_pin_diameter_mm",
+                "hinge_bore_clearance_mm",
+            ],
+            "creates_or_modifies": ["distal_hinge_bore"],
+            "depends_on": ["distal_base_solid"],
+        },
+        {
             "id": "hinge_pin",
             "operation": "cylinder",
             "target": "hinge_pin",
             "parameters": [
                 "hinge_pin_diameter_mm",
                 "link_thickness_mm",
+                "link_stack_gap_mm",
                 "hinge_pin_overhang_mm",
             ],
             "creates_or_modifies": ["hinge_pin"],
@@ -120,6 +145,7 @@ def feature_sequence() -> list[dict[str, Any]]:
                 "proximal_link_length_mm",
                 "distal_link_length_mm",
                 "hinge_gap_mm",
+                "link_stack_gap_mm",
             ],
             "creates_or_modifies": [
                 "proximal_link",
@@ -127,8 +153,8 @@ def feature_sequence() -> list[dict[str, Any]]:
                 "hinge_pin",
             ],
             "depends_on": [
-                "proximal_base_solid",
-                "distal_base_solid",
+                "proximal_hinge_bore",
+                "distal_hinge_bore",
                 "hinge_pin",
             ],
         },
@@ -156,6 +182,8 @@ def gen_step() -> Compound:
         link_thickness_mm=params.link_thickness_mm,
         hinge_gap_mm=params.hinge_gap_mm,
         hinge_pin_diameter_mm=params.hinge_pin_diameter_mm,
+        hinge_bore_clearance_mm=params.hinge_bore_clearance_mm,
+        link_stack_gap_mm=params.link_stack_gap_mm,
         hinge_pin_overhang_mm=params.hinge_pin_overhang_mm,
         label="example_servo_finger",
     )
