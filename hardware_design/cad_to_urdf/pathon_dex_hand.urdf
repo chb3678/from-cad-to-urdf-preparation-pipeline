@@ -1,45 +1,62 @@
 <?xml version="1.0"?>
 <robot name="pathon_dex_hand">
-  <!--Generated from gen_pathon_dex_hand_urdf.py. Do not hand-edit this URDF.-->
-  <!--Fixed placeholder tree: update design_ledger.md before adding revolute joints, meshes, collision geometry, or inertials.-->
-  <link name="base_link" />
-  <link name="mc_th" />
+  <!--Generated from gen_pathon_dex_hand_urdf.py via cad_urdf_builder.py. Do not hand-edit this URDF.-->
+  <!--Structural placeholder: STEP labels seed links, but verified CAD transforms, joints, meshes, collision geometry, and inertials are pending.-->
+  <!--STEP length unit detected: millimeter-->
+  <link name="base_link">
+    <!--CAD occurrence: base_link:1-->
+  </link>
+  <link name="mc_th">
+    <!--CAD occurrence: mc_th:1-->
+  </link>
+  <link name="mp_th">
+    <!--CAD occurrence: mp_th:1-->
+  </link>
+  <link name="pp_th">
+    <!--CAD occurrence: pp_th:1-->
+  </link>
+  <link name="mp_1">
+    <!--CAD occurrence: mp_1:1-->
+  </link>
+  <link name="pp_1">
+    <!--CAD occurrence: pp_1:1-->
+  </link>
+  <link name="mp_2">
+    <!--CAD occurrence: mp_2:1-->
+  </link>
+  <link name="pp_2">
+    <!--CAD occurrence: pp_2:1-->
+  </link>
   <joint name="base_link_to_mc_th_fixed" type="fixed">
     <parent link="base_link" />
     <child link="mc_th" />
     <origin xyz="0 0 0" rpy="0 0 0" />
   </joint>
-  <link name="mp_th" />
   <joint name="base_link_to_mp_th_fixed" type="fixed">
     <parent link="base_link" />
     <child link="mp_th" />
     <origin xyz="0 0 0" rpy="0 0 0" />
   </joint>
-  <link name="pp_th" />
   <joint name="base_link_to_pp_th_fixed" type="fixed">
     <parent link="base_link" />
     <child link="pp_th" />
     <origin xyz="0 0 0" rpy="0 0 0" />
   </joint>
-  <link name="mp_1" />
   <joint name="base_link_to_mp_1_fixed" type="fixed">
     <parent link="base_link" />
     <child link="mp_1" />
     <origin xyz="0 0 0" rpy="0 0 0" />
   </joint>
-  <link name="pp_1" />
   <joint name="base_link_to_pp_1_fixed" type="fixed">
     <parent link="base_link" />
     <child link="pp_1" />
     <origin xyz="0 0 0" rpy="0 0 0" />
   </joint>
-  <link name="mp_2" />
   <joint name="base_link_to_mp_2_fixed" type="fixed">
     <parent link="base_link" />
     <child link="mp_2" />
     <origin xyz="0 0 0" rpy="0 0 0" />
   </joint>
-  <link name="pp_2" />
   <joint name="base_link_to_pp_2_fixed" type="fixed">
     <parent link="base_link" />
     <child link="pp_2" />

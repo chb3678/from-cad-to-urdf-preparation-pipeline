@@ -1,0 +1,216 @@
+{
+  "pipeline_version": 1,
+  "model": {
+    "name": "ribbed_l_bracket",
+    "kind": "part",
+    "units": "mm",
+    "has_motion": false,
+    "source_description": "Right angle L-bracket with a 60 x 35 x 4 mm base, 40 mm wall height, M3 holes, and two ribs"
+  },
+  "interpretation": {
+    "status": "pass",
+    "summary": "Right-angle L-bracket generated with base/wall mounting holes and optional support ribs.",
+    "assumptions": [],
+    "open_questions": []
+  },
+  "parameters": [
+    {
+      "name": "bracket_width_mm",
+      "value": 60.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true,
+      "reason": "parsed from '60 x 35 x 4 mm'"
+    },
+    {
+      "name": "base_depth_mm",
+      "value": 35.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true,
+      "reason": "parsed from '60 x 35 x 4 mm'"
+    },
+    {
+      "name": "base_thickness_mm",
+      "value": 4.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true,
+      "reason": "parsed from '60 x 35 x 4 mm'"
+    },
+    {
+      "name": "wall_height_mm",
+      "value": 40.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "wall_thickness_mm",
+      "value": 4.0,
+      "unit": "mm",
+      "source": "derived",
+      "editable": true,
+      "reason": "matched to base thickness"
+    },
+    {
+      "name": "mounting_hole_count",
+      "value": 4,
+      "unit": "count",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "mounting_hole_diameter_mm",
+      "value": 3.4,
+      "unit": "mm",
+      "source": "standard",
+      "editable": true,
+      "reason": "metric screw clearance"
+    },
+    {
+      "name": "rib_count",
+      "value": 2,
+      "unit": "count",
+      "source": "user",
+      "editable": true
+    }
+  ],
+  "feature_sequence": [
+    {
+      "id": "base_plate",
+      "operation": "box",
+      "target": "l_bracket",
+      "parameters": [
+        "bracket_width_mm",
+        "base_depth_mm",
+        "base_thickness_mm"
+      ],
+      "creates_or_modifies": [
+        "l_bracket"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "vertical_wall",
+      "operation": "box",
+      "target": "l_bracket",
+      "parameters": [
+        "bracket_width_mm",
+        "wall_height_mm",
+        "wall_thickness_mm"
+      ],
+      "creates_or_modifies": [
+        "l_bracket"
+      ],
+      "depends_on": [
+        "base_plate"
+      ]
+    },
+    {
+      "id": "mounting_holes",
+      "operation": "hole_cut",
+      "target": "l_bracket",
+      "parameters": [
+        "mounting_hole_count",
+        "mounting_hole_diameter_mm"
+      ],
+      "creates_or_modifies": [
+        "l_bracket"
+      ],
+      "depends_on": [
+        "base_plate",
+        "vertical_wall"
+      ]
+    },
+    {
+      "id": "support_ribs",
+      "operation": "support_rib_pattern",
+      "target": "l_bracket",
+      "parameters": [
+        "rib_count"
+      ],
+      "creates_or_modifies": [
+        "l_bracket"
+      ],
+      "depends_on": [
+        "base_plate",
+        "vertical_wall"
+      ]
+    }
+  ],
+  "editable_handoff": {
+    "status": "pass",
+    "strategy": [
+      "parametric_source",
+      "step_assembly"
+    ],
+    "source_file": "../description_to_cad.py",
+    "primary_cad_file": "ribbed_l_bracket.step",
+    "component_labels": [
+      "l_bracket"
+    ],
+    "non_merged_components": false
+  },
+  "validation": {
+    "cad_generation": {
+      "status": "pass",
+      "checks": [
+        "build123d gen_step() completed",
+        "STEP artifact was written and non-empty",
+        "description template selected: l_bracket"
+      ]
+    },
+    "source_editability": {
+      "status": "pass",
+      "checks": [
+        "Description was compiled into named CadParameter values",
+        "Feature sequence maps to reusable cad_features.py templates",
+        "STEP output is generated from source rather than hand-edited"
+      ]
+    },
+    "static_collision": {
+      "status": "pass",
+      "method": {
+        "backend": "source_component_separation",
+        "representation": "mesh",
+        "tolerance_mm": 0.0
+      },
+      "checks": [
+        "Components remain separate in the build123d source",
+        "No boolean union is used between independent assembly children"
+      ],
+      "intersections": [],
+      "minimum_clearance_mm": 0.0,
+      "allowed_contacts": []
+    },
+    "motion_collision": {
+      "status": "not_applicable",
+      "required": false,
+      "method": {
+        "backend": "not_applicable_static_model",
+        "representation": "mesh",
+        "tolerance_mm": 0.0
+      },
+      "checks": [
+        "Model has no moving joints"
+      ],
+      "sampled_joints": [],
+      "sampled_poses": 0,
+      "sampled_angles_deg": [],
+      "collisions": [],
+      "minimum_clearance_mm": 0.0,
+      "allowed_contacts": []
+    }
+  },
+  "raw_parameters": {
+    "bracket_width_mm": 60.0,
+    "base_depth_mm": 35.0,
+    "base_thickness_mm": 4.0,
+    "wall_height_mm": 40.0,
+    "wall_thickness_mm": 4.0,
+    "mounting_hole_count": 4,
+    "mounting_hole_diameter_mm": 3.4,
+    "rib_count": 2
+  }
+}

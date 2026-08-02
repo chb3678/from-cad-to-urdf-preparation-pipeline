@@ -14,12 +14,14 @@ changing frames, joint origins, axes, limits, mesh scale, geometry, or inertials
 | URDF units | meters, kilograms, seconds, radians |
 | Frame convention | Provisional REP-103-style intent; exact hand root frame still needs CAD confirmation |
 | CAD source | `hardware_design/Assembly_file_urdf/pathon_dex_hand.step` |
-| Dimension source | STEP assembly labels only so far; joint transforms and dimensions not yet extracted |
-| Mesh unit convention | Unknown; must be verified before mesh references are emitted |
+| Dimension source | STEP assembly labels plus STEP global length unit; joint transforms and dimensions not yet extracted |
+| STEP length unit | Millimeter, detected from `GLOBAL_UNIT_ASSIGNED_CONTEXT` |
+| Mesh unit convention | Unknown until per-link visual/collision meshes are exported and checked |
 
 ## STEP Component Inventory
 
-The STEP assembly currently exposes these occurrence labels:
+`cad_urdf_builder.py` reads the STEP assembly occurrence labels and maps them to
+unique URDF-safe link names. Current extracted labels:
 
 | STEP label | Provisional URDF link |
 |---|---|
@@ -62,7 +64,9 @@ for control or planning.
 
 ## Geometry Ledger
 
-No visual or collision geometry is emitted yet. The next CAD export should
+No visual or collision geometry is emitted yet. The generator deliberately
+omits geometry until per-link mesh files and mesh placement are verified. The
+next CAD export should
 produce one mesh per physical link with:
 
 - mesh filename matching the URDF link name;
@@ -87,6 +91,7 @@ measure:
 | STEP occurrence labels are stable enough to seed URDF link names. | provisional |
 | `base_link` should be the URDF root. | provisional |
 | All non-root links are fixed to `base_link` until CAD transforms and joint semantics are verified. | deliberate placeholder |
-| Mesh scale is unknown. | must verify before adding mesh references |
+| STEP source length unit is millimeter. | detected from STEP global unit context |
+| Mesh scale is unknown because mesh exports are not present yet. | must verify before adding mesh references |
 | Joint axes, limits, and positive-motion signs are unknown. | must verify before adding revolute joints |
 | Mass properties are unknown. | must verify before adding inertials |

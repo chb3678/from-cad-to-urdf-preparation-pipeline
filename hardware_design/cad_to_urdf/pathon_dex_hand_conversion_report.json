@@ -1,0 +1,203 @@
+{
+  "pipeline_version": 1,
+  "robot": {
+    "name": "pathon_dex_hand",
+    "root_link": "base_link",
+    "urdf_units": "meters"
+  },
+  "cad_source": {
+    "step_file": "hardware_design/Assembly_file_urdf/pathon_dex_hand.step",
+    "step_length_unit": "millimeter"
+  },
+  "links": [
+    {
+      "name": "base_link",
+      "cad_label": "base_link:1",
+      "role": "physical root / palm-base placeholder",
+      "is_root": true
+    },
+    {
+      "name": "mc_th",
+      "cad_label": "mc_th:1",
+      "role": "physical CAD component placeholder",
+      "is_root": false
+    },
+    {
+      "name": "mp_th",
+      "cad_label": "mp_th:1",
+      "role": "physical CAD component placeholder",
+      "is_root": false
+    },
+    {
+      "name": "pp_th",
+      "cad_label": "pp_th:1",
+      "role": "physical CAD component placeholder",
+      "is_root": false
+    },
+    {
+      "name": "mp_1",
+      "cad_label": "mp_1:1",
+      "role": "physical CAD component placeholder",
+      "is_root": false
+    },
+    {
+      "name": "pp_1",
+      "cad_label": "pp_1:1",
+      "role": "physical CAD component placeholder",
+      "is_root": false
+    },
+    {
+      "name": "mp_2",
+      "cad_label": "mp_2:1",
+      "role": "physical CAD component placeholder",
+      "is_root": false
+    },
+    {
+      "name": "pp_2",
+      "cad_label": "pp_2:1",
+      "role": "physical CAD component placeholder",
+      "is_root": false
+    }
+  ],
+  "joints": [
+    {
+      "name": "base_link_to_mc_th_fixed",
+      "type": "fixed",
+      "parent": "base_link",
+      "child": "mc_th",
+      "origin_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "origin_rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "placeholder until CAD transform and joint semantics are verified"
+    },
+    {
+      "name": "base_link_to_mp_th_fixed",
+      "type": "fixed",
+      "parent": "base_link",
+      "child": "mp_th",
+      "origin_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "origin_rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "placeholder until CAD transform and joint semantics are verified"
+    },
+    {
+      "name": "base_link_to_pp_th_fixed",
+      "type": "fixed",
+      "parent": "base_link",
+      "child": "pp_th",
+      "origin_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "origin_rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "placeholder until CAD transform and joint semantics are verified"
+    },
+    {
+      "name": "base_link_to_mp_1_fixed",
+      "type": "fixed",
+      "parent": "base_link",
+      "child": "mp_1",
+      "origin_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "origin_rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "placeholder until CAD transform and joint semantics are verified"
+    },
+    {
+      "name": "base_link_to_pp_1_fixed",
+      "type": "fixed",
+      "parent": "base_link",
+      "child": "pp_1",
+      "origin_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "origin_rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "placeholder until CAD transform and joint semantics are verified"
+    },
+    {
+      "name": "base_link_to_mp_2_fixed",
+      "type": "fixed",
+      "parent": "base_link",
+      "child": "mp_2",
+      "origin_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "origin_rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "placeholder until CAD transform and joint semantics are verified"
+    },
+    {
+      "name": "base_link_to_pp_2_fixed",
+      "type": "fixed",
+      "parent": "base_link",
+      "child": "pp_2",
+      "origin_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "origin_rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "placeholder until CAD transform and joint semantics are verified"
+    }
+  ],
+  "conversion_state": {
+    "status": "structural_placeholder",
+    "checks": [
+      "STEP occurrence labels were mapped to unique URDF links",
+      "URDF graph is a connected fixed tree",
+      "Generated URDF must pass the Codex URDF launcher validation before use"
+    ],
+    "unresolved_gates": [
+      "root frame orientation and handedness",
+      "per-link CAD transforms relative to parent frames",
+      "joint origins, axes, limits, and positive-motion signs",
+      "per-link visual mesh exports and mesh units",
+      "collision geometry policy",
+      "mass, center-of-mass, and inertia tensors"
+    ]
+  },
+  "urdf_output": {
+    "path": "hardware_design/cad_to_urdf/pathon_dex_hand.urdf",
+    "source_of_truth": "gen_pathon_dex_hand_urdf.py"
+  }
+}
