@@ -6,7 +6,7 @@ An open-source project for building an agent-assisted pipeline that turns CAD mo
 
 Early prototype implementation.
 
-This repository now contains the first reproducible text-to-CAD and CAD-to-URDF preparation scaffolds under [`hardware_design/`](hardware_design/). The checked example generates an editable build123d STEP model, runs a trimesh motion-collision check, writes a functionality report, and includes a provisional URDF generation scaffold for a source STEP assembly.
+This repository now contains the first reproducible text-to-CAD and CAD-to-URDF preparation scaffolds under [`hardware_design/`](hardware_design/). The text-to-CAD layer can generate editable build123d STEP models from supported prose descriptions, runs functionality checks, and keeps a fixed servo-finger mechanism as the motion-collision regression example. The CAD-to-URDF layer includes a provisional URDF generation scaffold for a source STEP assembly.
 
 ## Problem
 
@@ -91,14 +91,19 @@ From the repository root on Windows:
 ```powershell
 py -3 -m venv .venv
 & .\.venv\Scripts\python.exe -m pip install -r .\hardware_design\text_to_cad\requirements.txt
+& .\.venv\Scripts\python.exe .\hardware_design\text_to_cad\description_to_cad.py --name m3_servo_mount --description "Servo mount bracket with a 90 x 45 x 4 mm base, 23 x 12 x 7 mm pocket, and four M3 screw bosses"
 & .\.venv\Scripts\python.exe .\hardware_design\text_to_cad\motion_collision.py
 & .\.venv\Scripts\python.exe .\hardware_design\text_to_cad\functionality_check.py .\hardware_design\text_to_cad\generated\example_servo_finger_functionality_report.json --check-files
+& .\.venv\Scripts\python.exe C:\Users\huanb\.codex\skills\urdf\scripts\urdf hardware_design/cad_to_urdf/gen_pathon_dex_hand_urdf.py=hardware_design/cad_to_urdf/pathon_dex_hand.urdf
+& .\.venv\Scripts\python.exe .\hardware_design\cad_to_urdf\gen_pathon_dex_hand_urdf.py --report-only --output .\hardware_design\cad_to_urdf\pathon_dex_hand.urdf --report .\hardware_design\cad_to_urdf\pathon_dex_hand_conversion_report.json
 ```
 
 Open the generated STEP in Fusion or another CAD tool:
 
 ```text
+hardware_design/text_to_cad/generated/m3_servo_mount.step
 hardware_design/text_to_cad/generated/example_servo_finger.step
+hardware_design/cad_to_urdf/pathon_dex_hand.urdf
 ```
 
 ## Planned Components

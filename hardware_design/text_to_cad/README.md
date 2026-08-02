@@ -79,10 +79,27 @@ history.
 ### Reusable CAD Features
 
 `cad_features.py` contains reusable build123d feature templates for mounting
-plates, finger links, hinge lugs, hinge pins, servo pocket blocks, screw bosses,
-and simple two-link finger assemblies. These are parameterized building blocks,
-not fixed final designs: the natural-language layer should choose and compose
-them based on the user's requested mechanism, dimensions, and feature sequence.
+plates, slotted plates, counterbored plates, bearing seats, L-brackets, finger
+links, hinge lugs, hinge pins, servo pocket blocks, screw bosses, servo horn
+plates, and simple two-link finger assemblies. These are parameterized building
+blocks, not fixed final designs: the natural-language layer should choose and
+compose them based on the user's requested mechanism, dimensions, and feature
+sequence.
+
+`description_to_cad.py` is the first description-driven compiler on top of
+those templates. It accepts prose, selects a supported design archetype, extracts
+common dimensions and hardware hints, builds the STEP model, and writes the same
+functionality report contract as the checked servo-finger example.
+
+Current supported archetypes:
+
+- mounting plates with configurable envelope, holes, and metric screw clearance;
+- slotted mounting plates with adjustable capsule slots;
+- counterbored mounting plates for recessed screw heads;
+- bearing seat blocks with shaft bores;
+- right-angle L-brackets with base/wall holes and support ribs;
+- servo mount brackets with a base plate, servo pocket block, and screw bosses;
+- two-link finger or gripper mechanisms with sampled hinge motion.
 
 ### 5. Functionality Check
 
@@ -119,6 +136,22 @@ Generate the build123d servo finger STEP and its trimesh functionality report:
 
 ```powershell
 & .\.venv\Scripts\python.exe .\hardware_design\text_to_cad\motion_collision.py
+```
+
+Generate CAD from a natural-language description:
+
+```powershell
+& .\.venv\Scripts\python.exe .\hardware_design\text_to_cad\description_to_cad.py --name m3_servo_mount --description "Servo mount bracket with a 90 x 45 x 4 mm base, 23 x 12 x 7 mm pocket, and four M3 screw bosses"
+& .\.venv\Scripts\python.exe .\hardware_design\text_to_cad\description_to_cad.py --name ribbed_l_bracket --description "Right angle L-bracket with a 60 x 35 x 4 mm base, 40 mm wall height, M3 holes, and two ribs"
+```
+
+The command writes:
+
+```text
+hardware_design/text_to_cad/generated/m3_servo_mount.step
+hardware_design/text_to_cad/generated/m3_servo_mount_functionality_report.json
+hardware_design/text_to_cad/generated/ribbed_l_bracket.step
+hardware_design/text_to_cad/generated/ribbed_l_bracket_functionality_report.json
 ```
 
 Validate the generated report:

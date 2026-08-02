@@ -1,0 +1,281 @@
+{
+  "pipeline_version": 1,
+  "model": {
+    "name": "m3_servo_mount",
+    "kind": "assembly",
+    "units": "mm",
+    "has_motion": false,
+    "source_description": "Servo mount bracket with a 90 x 45 x 4 mm base, 23 x 12 x 7 mm pocket, and four M3 screw bosses"
+  },
+  "interpretation": {
+    "status": "pass",
+    "summary": "Servo mounting bracket with a base plate, top-opening pocket block, and screw bosses.",
+    "assumptions": [
+      "default screw boss height"
+    ],
+    "open_questions": []
+  },
+  "parameters": [
+    {
+      "name": "base_width_mm",
+      "value": 90.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true,
+      "reason": "parsed from '90 x 45 x 4 mm'"
+    },
+    {
+      "name": "base_depth_mm",
+      "value": 45.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true,
+      "reason": "parsed from '90 x 45 x 4 mm'"
+    },
+    {
+      "name": "base_thickness_mm",
+      "value": 4.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true,
+      "reason": "parsed from '90 x 45 x 4 mm'"
+    },
+    {
+      "name": "servo_block_width_mm",
+      "value": 32.0,
+      "unit": "mm",
+      "source": "derived",
+      "editable": true,
+      "reason": "kept larger than the pocket"
+    },
+    {
+      "name": "servo_block_depth_mm",
+      "value": 24.0,
+      "unit": "mm",
+      "source": "derived",
+      "editable": true,
+      "reason": "kept larger than the pocket"
+    },
+    {
+      "name": "servo_block_height_mm",
+      "value": 12.0,
+      "unit": "mm",
+      "source": "derived",
+      "editable": true,
+      "reason": "kept taller than the pocket cut"
+    },
+    {
+      "name": "servo_pocket_width_mm",
+      "value": 23.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true,
+      "reason": "parsed from '23 x 12 x 7 mm'"
+    },
+    {
+      "name": "servo_pocket_depth_mm",
+      "value": 12.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true,
+      "reason": "parsed from '23 x 12 x 7 mm'"
+    },
+    {
+      "name": "servo_pocket_cut_depth_mm",
+      "value": 7.0,
+      "unit": "mm",
+      "source": "user",
+      "editable": true,
+      "reason": "parsed from '23 x 12 x 7 mm'"
+    },
+    {
+      "name": "mounting_hole_count",
+      "value": 4,
+      "unit": "count",
+      "source": "user",
+      "editable": true
+    },
+    {
+      "name": "mounting_hole_diameter_mm",
+      "value": 3.4,
+      "unit": "mm",
+      "source": "standard",
+      "editable": true,
+      "reason": "metric screw clearance"
+    },
+    {
+      "name": "boss_outer_diameter_mm",
+      "value": 7.4,
+      "unit": "mm",
+      "source": "derived",
+      "editable": true,
+      "reason": "sized from screw clearance"
+    },
+    {
+      "name": "boss_height_mm",
+      "value": 6.0,
+      "unit": "mm",
+      "source": "assumption",
+      "editable": true,
+      "reason": "default screw boss height"
+    }
+  ],
+  "feature_sequence": [
+    {
+      "id": "base_plate",
+      "operation": "box_with_hole_pattern",
+      "target": "base_plate",
+      "parameters": [
+        "base_width_mm",
+        "base_depth_mm",
+        "base_thickness_mm",
+        "mounting_hole_count",
+        "mounting_hole_diameter_mm"
+      ],
+      "creates_or_modifies": [
+        "base_plate"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "servo_pocket_block",
+      "operation": "box_cut_pocket",
+      "target": "servo_pocket_block",
+      "parameters": [
+        "servo_block_width_mm",
+        "servo_block_depth_mm",
+        "servo_block_height_mm",
+        "servo_pocket_width_mm",
+        "servo_pocket_depth_mm",
+        "servo_pocket_cut_depth_mm"
+      ],
+      "creates_or_modifies": [
+        "servo_pocket_block"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "screw_boss_pattern",
+      "operation": "cylinder_with_clearance_hole_pattern",
+      "target": "screw_bosses",
+      "parameters": [
+        "mounting_hole_count",
+        "boss_outer_diameter_mm",
+        "boss_height_mm",
+        "mounting_hole_diameter_mm"
+      ],
+      "creates_or_modifies": [
+        "screw_bosses"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "assembly_placement",
+      "operation": "location_transform",
+      "target": "m3_servo_mount",
+      "parameters": [
+        "base_thickness_mm",
+        "servo_block_height_mm",
+        "boss_height_mm"
+      ],
+      "creates_or_modifies": [
+        "base_plate",
+        "servo_pocket_block",
+        "screw_bosses"
+      ],
+      "depends_on": [
+        "base_plate",
+        "servo_pocket_block",
+        "screw_boss_pattern"
+      ]
+    }
+  ],
+  "editable_handoff": {
+    "status": "pass",
+    "strategy": [
+      "parametric_source",
+      "step_assembly"
+    ],
+    "source_file": "../description_to_cad.py",
+    "primary_cad_file": "m3_servo_mount.step",
+    "component_labels": [
+      "base_plate",
+      "servo_pocket_block",
+      "screw_boss_1",
+      "screw_boss_2",
+      "screw_boss_3",
+      "screw_boss_4"
+    ],
+    "non_merged_components": true
+  },
+  "validation": {
+    "cad_generation": {
+      "status": "pass",
+      "checks": [
+        "build123d gen_step() completed",
+        "STEP artifact was written and non-empty",
+        "description template selected: servo_mount"
+      ]
+    },
+    "source_editability": {
+      "status": "pass",
+      "checks": [
+        "Description was compiled into named CadParameter values",
+        "Feature sequence maps to reusable cad_features.py templates",
+        "STEP output is generated from source rather than hand-edited"
+      ]
+    },
+    "static_collision": {
+      "status": "pass",
+      "method": {
+        "backend": "source_component_separation",
+        "representation": "mesh",
+        "tolerance_mm": 0.0
+      },
+      "checks": [
+        "Components remain separate in the build123d source",
+        "No boolean union is used between independent assembly children"
+      ],
+      "intersections": [],
+      "minimum_clearance_mm": 0.0,
+      "allowed_contacts": [
+        "bosses and servo pocket block may touch the base plate faces"
+      ]
+    },
+    "motion_collision": {
+      "status": "not_applicable",
+      "required": false,
+      "method": {
+        "backend": "not_applicable_static_model",
+        "representation": "mesh",
+        "tolerance_mm": 0.0
+      },
+      "checks": [
+        "Model has no moving joints"
+      ],
+      "sampled_joints": [],
+      "sampled_poses": 0,
+      "sampled_angles_deg": [],
+      "collisions": [],
+      "minimum_clearance_mm": 0.0,
+      "allowed_contacts": [
+        "bosses and servo pocket block may touch the base plate faces"
+      ]
+    }
+  },
+  "raw_parameters": {
+    "base_width_mm": 90.0,
+    "base_depth_mm": 45.0,
+    "base_thickness_mm": 4.0,
+    "servo_block_width_mm": 32.0,
+    "servo_block_depth_mm": 24.0,
+    "servo_block_height_mm": 12.0,
+    "servo_pocket_width_mm": 23.0,
+    "servo_pocket_depth_mm": 12.0,
+    "servo_pocket_cut_depth_mm": 7.0,
+    "mounting_hole_count": 4,
+    "mounting_hole_diameter_mm": 3.4,
+    "boss_outer_diameter_mm": 7.4,
+    "boss_height_mm": 6.0
+  }
+}

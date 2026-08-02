@@ -6,9 +6,9 @@ Source CAD:
 Design ledger:
     hardware_design/cad_to_urdf/design_ledger.md
 
-This generator intentionally emits a fixed placeholder tree. The STEP file
-currently gives component labels, but the repo does not yet contain verified
-joint frames, axes, limits, mesh exports, mesh units, or inertials.
+This generator intentionally emits a fixed placeholder tree from the STEP
+component inventory. The repo does not yet contain verified joint frames, axes,
+limits, per-link mesh exports, visual/collision origins, or inertials.
 """
 
 from __future__ import annotations
@@ -17,63 +17,19 @@ import argparse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-
-ROBOT_NAME = "pathon_dex_hand"
-ROOT_LINK = "base_link"
-
-# These labels come from STEP NEXT_ASSEMBLY_USAGE_OCCURRENCE records. Keep the
-# names close to CAD until the mechanical naming convention is finalized.
-PROVISIONAL_COMPONENT_LINKS = (
-    "mc_th",
-    "mp_th",
-    "pp_th",
-    "mp_1",
-    "pp_1",
-    "mp_2",
-    "pp_2",
+from cad_urdf_builder import (
+    STEP_SOURCE_PATH,
+    build_urdf_xml,
+    pathon_dex_hand_spec,
+    write_conversion_report,
 )
 
-
-def _add_link(robot: ET.Element, name: str) -> None:
-    ET.SubElement(robot, "link", {"name": name})
-
-
-def _add_fixed_joint(robot: ET.Element, parent: str, child: str) -> None:
-    joint = ET.SubElement(
-        robot,
-        "joint",
-        {
-            "name": f"{parent}_to_{child}_fixed",
-            "type": "fixed",
-        },
-    )
-    ET.SubElement(joint, "parent", {"link": parent})
-    ET.SubElement(joint, "child", {"link": child})
-    ET.SubElement(joint, "origin", {"xyz": "0 0 0", "rpy": "0 0 0"})
+REPORT_OUTPUT_PATH = Path(__file__).with_name("pathon_dex_hand_conversion_report.json")
 
 
 def gen_urdf() -> ET.Element:
     """Return the URDF XML tree expected by the Codex URDF generator."""
-    robot = ET.Element("robot", {"name": ROBOT_NAME})
-    robot.append(
-        ET.Comment(
-            "Generated from gen_pathon_dex_hand_urdf.py. "
-            "Do not hand-edit this URDF."
-        )
-    )
-    robot.append(
-        ET.Comment(
-            "Fixed placeholder tree: update design_ledger.md before adding "
-            "revolute joints, meshes, collision geometry, or inertials."
-        )
-    )
-
-    _add_link(robot, ROOT_LINK)
-    for link_name in PROVISIONAL_COMPONENT_LINKS:
-        _add_link(robot, link_name)
-        _add_fixed_joint(robot, ROOT_LINK, link_name)
-
-    return robot
+    return build_urdf_xml(pathon_dex_hand_spec(STEP_SOURCE_PATH))
 
 
 def _indent(element: ET.Element) -> None:
@@ -93,7 +49,10 @@ def _write_urdf(output_path: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Write the provisional PathOn dex hand URDF without validation."
+        description=(
+            "Write the provisional PathOn dex hand URDF. Prefer the Codex URDF "
+            "launcher for validated generation."
+        )
     )
     parser.add_argument(
         "-o",
@@ -102,8 +61,33 @@ def main() -> int:
         default=Path(__file__).with_suffix(".urdf"),
         help="URDF output path. Prefer the Codex URDF launcher for validation.",
     )
+    parser.add_argument(
+        "--report",
+        type=Path,
+        default=REPORT_OUTPUT_PATH,
+        help="Optional CAD-to-URDF conversion report output path.",
+    )
+    parser.add_argument(
+        "--no-report",
+        action="store_true",
+        help="Skip writing the conversion report when using this direct CLI.",
+    )
+    parser.add_argument(
+        "--report-only",
+        action="store_true",
+        help="Write only the conversion report and leave URDF generation to the validated launcher.",
+    )
     args = parser.parse_args()
+    spec = pathon_dex_hand_spec(STEP_SOURCE_PATH)
+    if args.report_only:
+        write_conversion_report(spec, args.report, urdf_path=args.output)
+        print(args.report)
+        return 0
+
     _write_urdf(args.output)
+    if not args.no_report:
+        write_conversion_report(spec, args.report, urdf_path=args.output)
+        print(args.report)
     print(args.output)
     return 0
 
