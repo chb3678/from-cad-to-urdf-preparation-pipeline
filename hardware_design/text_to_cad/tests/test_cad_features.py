@@ -65,6 +65,7 @@ class CadFeatureTemplateTests(unittest.TestCase):
                 6,
                 hinge_hole_diameter_mm=3.2,
                 mounting_hole_diameter_mm=2.4,
+                rounded_end_radius_mm=6,
             ),
             make_hinge_pin(3, 8),
             make_hinge_lug(14, 12, 6, 3.2),
@@ -121,8 +122,9 @@ class CadFeatureTemplateTests(unittest.TestCase):
                 distal_length_mm=32,
                 link_width_mm=12,
                 link_thickness_mm=6,
-                hinge_gap_mm=14,
                 hinge_pin_diameter_mm=3,
+                hinge_bore_clearance_mm=0.25,
+                link_stack_gap_mm=0.4,
             ),
         ]
         for shape in shapes:

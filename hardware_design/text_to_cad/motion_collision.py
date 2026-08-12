@@ -49,6 +49,33 @@ def _rotation_z(angle_rad: float) -> np.ndarray:
     return matrix
 
 
+def _param(params: Any, name: str, default: float) -> float:
+    return float(getattr(params, name, default))
+
+
+def _hinge_end_offset(length_mm: float, width_mm: float) -> float:
+    return length_mm / 2.0 - width_mm / 2.0
+
+
+def _link_transforms(params: Any, flexion_deg: float) -> tuple[np.ndarray, np.ndarray]:
+    hinge_gap_mm = _param(params, "hinge_gap_mm", 0.0)
+    link_stack_gap_mm = _param(params, "link_stack_gap_mm", 0.0)
+    proximal_x = -_hinge_end_offset(
+        params.proximal_link_length_mm,
+        params.link_width_mm,
+    ) - hinge_gap_mm / 2.0
+    distal_x = _hinge_end_offset(
+        params.distal_link_length_mm,
+        params.link_width_mm,
+    ) + hinge_gap_mm / 2.0
+    proximal_z = -(params.link_thickness_mm + link_stack_gap_mm) / 2.0
+    distal_z = (params.link_thickness_mm + link_stack_gap_mm) / 2.0
+    proximal_transform = _translation(proximal_x, 0.0, proximal_z)
+    distal_center = _translation(distal_x, 0.0, distal_z)
+    distal_transform = _rotation_z(math.radians(flexion_deg)) @ distal_center
+    return proximal_transform, distal_transform
+
+
 def _mesh_vertices(mesh: trimesh.Trimesh) -> np.ndarray:
     return np.asarray(mesh.vertices, dtype=float)
 
@@ -119,11 +146,7 @@ def _obb_intersects_and_clearance(
 
 
 def _make_pose_meshes(params: Any, flexion_deg: float) -> dict[str, trimesh.Trimesh]:
-    proximal_transform = _translation(
-        -params.proximal_link_length_mm / 2 - params.hinge_gap_mm / 2,
-        0,
-        0,
-    )
+    proximal_transform, distal_transform = _link_transforms(params, flexion_deg)
     proximal = _box_mesh(
         "proximal_link",
         (
@@ -134,12 +157,6 @@ def _make_pose_meshes(params: Any, flexion_deg: float) -> dict[str, trimesh.Trim
         proximal_transform,
     )
 
-    distal_center = _translation(
-        params.distal_link_length_mm / 2 + params.hinge_gap_mm / 2,
-        0,
-        0,
-    )
-    distal_transform = _rotation_z(math.radians(flexion_deg)) @ distal_center
     distal = _box_mesh(
         "distal_link",
         (
@@ -152,7 +169,11 @@ def _make_pose_meshes(params: Any, flexion_deg: float) -> dict[str, trimesh.Trim
 
     hinge_pin = trimesh.creation.cylinder(
         radius=params.hinge_pin_diameter_mm / 2,
-        height=params.link_thickness_mm + 2 * params.hinge_pin_overhang_mm,
+        height=(
+            2 * params.link_thickness_mm
+            + _param(params, "link_stack_gap_mm", 0.0)
+            + 2 * params.hinge_pin_overhang_mm
+        ),
         sections=24,
     )
     hinge_pin.metadata["name"] = "hinge_pin"
@@ -176,22 +197,12 @@ def _make_link_obbs(
         params.link_width_mm,
         params.link_thickness_mm,
     )
-    proximal_transform = _translation(
-        -params.proximal_link_length_mm / 2 - params.hinge_gap_mm / 2,
-        0,
-        0,
-    )
     distal_extents = (
         params.distal_link_length_mm,
         params.link_width_mm,
         params.link_thickness_mm,
     )
-    distal_center = _translation(
-        params.distal_link_length_mm / 2 + params.hinge_gap_mm / 2,
-        0,
-        0,
-    )
-    distal_transform = _rotation_z(math.radians(flexion_deg)) @ distal_center
+    proximal_transform, distal_transform = _link_transforms(params, flexion_deg)
     return (
         _obb_from_transform(proximal_transform, proximal_extents),
         _obb_from_transform(distal_transform, distal_extents),
@@ -255,13 +266,14 @@ def build_functionality_report(
         "interpretation": {
             "status": "pass",
             "summary": (
-                "Two independent finger links and a hinge pin generated from editable "
-                "parameters. Distal link motion is sampled around the hinge axis."
+                "Two rounded, bored finger links and a hinge pin generated from "
+                "editable parameters. Distal link motion is sampled around the "
+                "shared hinge axis while the links remain separated by stack clearance."
             ),
             "assumptions": [
-                "Rectangular links are sufficient for the first solid-generation check.",
-                "A large hinge clearance is used because the first example omits shaped hinge lugs.",
-                "Hinge pin contact is allowed and excluded from link-link collision failure.",
+                "Rounded link ends are sufficient for the first editable hinge model.",
+                "The two moving links are stacked in Z with explicit clearance.",
+                "Hinge pin contact inside the bores is allowed and excluded from link-link collision failure.",
             ],
             "open_questions": [],
         },
@@ -300,11 +312,11 @@ def build_functionality_report(
                 },
                 "checks": [
                     "Separate assembly components remain separate in source",
-                    "Neutral pose proximal/distal oriented boxes do not overlap",
+                    "Neutral pose proximal/distal oriented boxes maintain stack clearance",
                 ],
                 "intersections": [],
                 "minimum_clearance_mm": motion_result["minimum_clearance_mm"],
-                "allowed_contacts": ["hinge_pin may contact hinge region"],
+                "allowed_contacts": ["hinge_pin inside hinge bores"],
             },
             "motion_collision": {
                 "status": motion_status,
@@ -315,11 +327,11 @@ def build_functionality_report(
                     "tolerance_mm": 0.0,
                 },
                 "checks": [
-                    "Distal link sampled across configured flexion range",
-                    "Proximal and distal link oriented mesh boxes checked at each sampled pose",
+                    "Distal link sampled across configured flexion range around the shared hinge axis",
+                    "Proximal and distal link oriented mesh boxes checked with stack clearance at each sampled pose",
                 ],
                 **motion_result,
-                "allowed_contacts": ["hinge_pin may contact hinge region"],
+                "allowed_contacts": ["hinge_pin inside hinge bores"],
             },
         },
         "raw_parameters": asdict(params),

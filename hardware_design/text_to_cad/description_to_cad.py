@@ -293,7 +293,15 @@ def parse_description(description: str) -> DescriptionHints:
         "wall_thickness_mm": _find_named_value_mm(text, ("wall thickness", "wall thick")),
         "proximal_link_length_mm": _find_named_value_mm(text, ("proximal", "proximal link")),
         "distal_link_length_mm": _find_named_value_mm(text, ("distal", "distal link")),
-        "hinge_gap_mm": _find_named_value_mm(text, ("hinge gap", "gap")),
+        "hinge_gap_mm": _find_named_value_mm(text, ("hinge gap",)),
+        "hinge_bore_clearance_mm": _find_named_value_mm(
+            text,
+            ("hinge bore clearance", "bore clearance", "pin clearance"),
+        ),
+        "link_stack_gap_mm": _find_named_value_mm(
+            text,
+            ("link stack gap", "stack gap", "z gap", "link clearance"),
+        ),
         "pin_diameter_mm": _find_named_value_mm(text, ("pin diameter", "pin", "hinge pin")),
         "hole_diameter_mm": _find_named_value_mm(text, ("hole diameter", "clearance")),
     }
@@ -870,9 +878,23 @@ def _compile_two_link_finger(description: str, hints: DescriptionHints, name: st
     hinge_gap, hinge_gap_source, hinge_gap_reason = _named_or_default(
         hints,
         "hinge_gap_mm",
-        max(12.0, width + 2.0),
-        source_if_default="derived",
-        reason="kept wider than the link to prevent neutral-pose overlap",
+        0.0,
+        source_if_default="assumption",
+        reason="coaxial hinge centers; stacked link clearance prevents neutral-pose overlap",
+    )
+    hinge_bore_clearance, hinge_bore_clearance_source, hinge_bore_clearance_reason = _named_or_default(
+        hints,
+        "hinge_bore_clearance_mm",
+        0.25,
+        source_if_default="assumption",
+        reason="default radial clearance around the hinge pin",
+    )
+    link_stack_gap, link_stack_gap_source, link_stack_gap_reason = _named_or_default(
+        hints,
+        "link_stack_gap_mm",
+        0.4,
+        source_if_default="assumption",
+        reason="small Z-axis gap keeps independent links separated through motion",
     )
     pin_diameter = hints.named_mm.get("pin_diameter_mm") or hints.screw_clearance_mm or 3.0
     pin_source = "user" if hints.named_mm.get("pin_diameter_mm") else "standard" if hints.screw_clearance_mm else "assumption"
@@ -885,6 +907,8 @@ def _compile_two_link_finger(description: str, hints: DescriptionHints, name: st
     _dimension_value(parameters, "link_thickness_mm", thickness, "mm", "user" if "thickness_mm" in hints.named_mm else thickness_source, thickness_reason)
     _dimension_value(parameters, "hinge_gap_mm", hinge_gap, "mm", hinge_gap_source, hinge_gap_reason)
     _dimension_value(parameters, "hinge_pin_diameter_mm", pin_diameter, "mm", pin_source, "metric screw clearance" if hints.screw_clearance_mm else None)
+    _dimension_value(parameters, "hinge_bore_clearance_mm", hinge_bore_clearance, "mm", hinge_bore_clearance_source, hinge_bore_clearance_reason)
+    _dimension_value(parameters, "link_stack_gap_mm", link_stack_gap, "mm", link_stack_gap_source, link_stack_gap_reason)
     _dimension_value(parameters, "hinge_pin_overhang_mm", 1.0, "mm", "assumption", "default hinge pin overhang")
     _dimension_value(parameters, "min_flexion_deg", 0.0, "deg", "assumption", "neutral lower motion bound")
     _dimension_value(parameters, "max_flexion_deg", max_flexion, "deg", flexion_source)
@@ -893,25 +917,41 @@ def _compile_two_link_finger(description: str, hints: DescriptionHints, name: st
     feature_sequence = [
         {
             "id": "proximal_base_solid",
-            "operation": "box",
+            "operation": "capsule_solid",
             "target": "proximal_link",
             "parameters": ["proximal_link_length_mm", "link_width_mm", "link_thickness_mm"],
             "creates_or_modifies": ["proximal_link"],
             "depends_on": [],
         },
         {
+            "id": "proximal_hinge_bore",
+            "operation": "cut_hole",
+            "target": "proximal_link",
+            "parameters": ["hinge_pin_diameter_mm", "hinge_bore_clearance_mm"],
+            "creates_or_modifies": ["proximal_hinge_bore"],
+            "depends_on": ["proximal_base_solid"],
+        },
+        {
             "id": "distal_base_solid",
-            "operation": "box",
+            "operation": "capsule_solid",
             "target": "distal_link",
             "parameters": ["distal_link_length_mm", "link_width_mm", "link_thickness_mm"],
             "creates_or_modifies": ["distal_link"],
             "depends_on": [],
         },
         {
+            "id": "distal_hinge_bore",
+            "operation": "cut_hole",
+            "target": "distal_link",
+            "parameters": ["hinge_pin_diameter_mm", "hinge_bore_clearance_mm"],
+            "creates_or_modifies": ["distal_hinge_bore"],
+            "depends_on": ["distal_base_solid"],
+        },
+        {
             "id": "hinge_pin",
             "operation": "cylinder",
             "target": "hinge_pin",
-            "parameters": ["hinge_pin_diameter_mm", "link_thickness_mm", "hinge_pin_overhang_mm"],
+            "parameters": ["hinge_pin_diameter_mm", "link_thickness_mm", "link_stack_gap_mm", "hinge_pin_overhang_mm"],
             "creates_or_modifies": ["hinge_pin"],
             "depends_on": [],
         },
@@ -919,9 +959,9 @@ def _compile_two_link_finger(description: str, hints: DescriptionHints, name: st
             "id": "assembly_placement",
             "operation": "location_transform",
             "target": name,
-            "parameters": ["proximal_link_length_mm", "distal_link_length_mm", "hinge_gap_mm"],
+            "parameters": ["proximal_link_length_mm", "distal_link_length_mm", "hinge_gap_mm", "link_stack_gap_mm"],
             "creates_or_modifies": ["proximal_link", "distal_link", "hinge_pin"],
-            "depends_on": ["proximal_base_solid", "distal_base_solid", "hinge_pin"],
+            "depends_on": ["proximal_hinge_bore", "distal_hinge_bore", "hinge_pin"],
         },
         {
             "id": "revolute_motion_definition",
@@ -939,7 +979,7 @@ def _compile_two_link_finger(description: str, hints: DescriptionHints, name: st
         model_kind="mechanism",
         has_motion=True,
         source_description=description,
-        interpretation_summary="Two-link finger mechanism generated with independent links and a revolute hinge pin.",
+        interpretation_summary="Two-link finger mechanism generated with rounded, bored links and a shared revolute hinge pin.",
         assumptions=tuple(
             parameter.reason
             for parameter in parameters
@@ -949,7 +989,7 @@ def _compile_two_link_finger(description: str, hints: DescriptionHints, name: st
         parameters=tuple(parameters),
         feature_sequence=tuple(feature_sequence),
         component_labels=("proximal_link", "distal_link", "hinge_pin"),
-        allowed_contacts=("hinge_pin may contact hinge region",),
+        allowed_contacts=("hinge_pin inside hinge bores",),
     )
 
 
@@ -1045,6 +1085,8 @@ def build_shape(design: TextCadDesign) -> Part | Compound:
             link_thickness_mm=values["link_thickness_mm"],
             hinge_gap_mm=values["hinge_gap_mm"],
             hinge_pin_diameter_mm=values["hinge_pin_diameter_mm"],
+            hinge_bore_clearance_mm=values["hinge_bore_clearance_mm"],
+            link_stack_gap_mm=values["link_stack_gap_mm"],
             hinge_pin_overhang_mm=values["hinge_pin_overhang_mm"],
             label=design.name,
         )
@@ -1146,6 +1188,8 @@ def _motion_result(design: TextCadDesign) -> dict[str, Any]:
         link_thickness_mm=values["link_thickness_mm"],
         hinge_gap_mm=values["hinge_gap_mm"],
         hinge_pin_diameter_mm=values["hinge_pin_diameter_mm"],
+        hinge_bore_clearance_mm=values["hinge_bore_clearance_mm"],
+        link_stack_gap_mm=values["link_stack_gap_mm"],
         hinge_pin_overhang_mm=values["hinge_pin_overhang_mm"],
         min_flexion_deg=values["min_flexion_deg"],
         max_flexion_deg=values["max_flexion_deg"],
